@@ -8,49 +8,31 @@ type Track = {
   videoId: string;
 };
 
-type Playlist = {
-  name: string;
-  tracks: Track[];
-};
-
-const playlists: Playlist[] = [
+const tracks: Track[] = [
   {
-    name: "Champa Methi",
-    tracks: [
-      {
-        title: "Nimboli",
-        artist: "Champa Methi",
-        videoId: "NDJLcAkcBsY",
-      },
-      {
-        title: "Hichki",
-        artist: "Champa Methi",
-        videoId: "v8yod4Y0Res",
-      },
-      {
-        title: "Jinavariyo",
-        artist: "Champa Methi",
-        videoId: "n3Mmp32ez2w",
-      },
-      {
-        title: "Pankhiyo",
-        artist: "Champa Methi",
-        videoId: "pxXmxULt7MQ",
-      },
-      {
-        title: "Pappyo",
-        artist: "Champa Methi",
-        videoId: "-HS2jZLPElo",
-      },
-    ],
+    title: "Nimboli",
+    artist: "Champa Methi",
+    videoId: "NDJLcAkcBsY",
   },
   {
-    name: "Rajasthani Classics",
-    tracks: [],
+    title: "Hichki",
+    artist: "Champa Methi",
+    videoId: "v8yod4Y0Res",
   },
   {
-    name: "Traditional Lokgeet",
-    tracks: [],
+    title: "Jinavariyo",
+    artist: "Champa Methi",
+    videoId: "n3Mmp32ez2w",
+  },
+  {
+    title: "Pankhiyo",
+    artist: "Champa Methi",
+    videoId: "pxXmxULt7MQ",
+  },
+  {
+    title: "Pappyo",
+    artist: "Champa Methi",
+    videoId: "-HS2jZLPElo",
   },
 ];
 
@@ -61,23 +43,108 @@ declare global {
   }
 }
 
+/* Custom sitar icon */
+function SitarIcon({ playing }: { playing: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      className={`h-8 w-8 transition-all duration-500 ${
+        playing
+          ? "scale-105 drop-shadow-[0_0_8px_rgba(216,139,69,0.8)]"
+          : ""
+      }`}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* Sitar neck */}
+      <path
+        d="M19 48L48 15"
+        stroke="#f1d7a2"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+
+      {/* Frets */}
+      <path
+        d="M25 41L31 45M29 36L35 40M33 31L39 35M37 26L43 30M41 21L47 25"
+        stroke="#d88b45"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+
+      {/* Strings */}
+      <path
+        d="M17 50L49 13M20 52L51 15"
+        stroke="#fff1d2"
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
+
+      {/* Tuning head */}
+      <path
+        d="M47 14L51 9"
+        stroke="#f1d7a2"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      <circle
+        cx="52"
+        cy="8"
+        r="2.5"
+        fill="#d88b45"
+      />
+
+      {/* Sitar body */}
+      <path
+        d="M12 43C5 44 4 52 8 56C12 60 20 58 23 53C25 49 21 44 17 43C15 42 13 42 12 43Z"
+        fill="#8f4328"
+        stroke="#f1d7a2"
+        strokeWidth="1.4"
+      />
+
+      {/* Body detail */}
+      <circle
+        cx="14"
+        cy="50"
+        r="4"
+        stroke="#e2a05b"
+        strokeWidth="1"
+      />
+
+      <circle
+        cx="14"
+        cy="50"
+        r="1.2"
+        fill="#e2a05b"
+      />
+
+      {/* Decorative curve */}
+      <path
+        d="M18 43C17 39 19 36 22 34"
+        stroke="#d88b45"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export default function RadioPlayer() {
   const playerRef = useRef<any>(null);
-  const playerReadyRef = useRef(false);
-  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(
-    null
-  );
+  const readyRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const [playlistIndex, setPlaylistIndex] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [apiReady, setApiReady] = useState(false);
-  const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
-  const currentPlaylist = playlists[playlistIndex];
-  const currentTrack = currentPlaylist.tracks[currentIndex];
+  const track = tracks[currentIndex];
 
+  /* Load YouTube API */
   useEffect(() => {
     if (window.YT?.Player) {
       setApiReady(true);
@@ -88,14 +155,16 @@ export default function RadioPlayer() {
       setApiReady(true);
     };
 
-    const existingScript = document.querySelector(
-      'script[src="https://www.youtube.com/iframe_api"]'
-    );
-
-    if (!existingScript) {
+    if (
+      !document.querySelector(
+        'script[src="https://www.youtube.com/iframe_api"]'
+      )
+    ) {
       const script = document.createElement("script");
+
       script.src = "https://www.youtube.com/iframe_api";
       script.async = true;
+
       document.body.appendChild(script);
     }
 
@@ -104,75 +173,85 @@ export default function RadioPlayer() {
     };
   }, []);
 
+  /* Create YouTube player */
   useEffect(() => {
-    if (!apiReady || playerRef.current || !currentTrack) return;
+    if (!apiReady || playerRef.current) return;
 
-    playerRef.current = new window.YT.Player("youtube-radio-player", {
-      width: "100%",
-      height: "100%",
-      videoId: currentTrack.videoId,
+    playerRef.current = new window.YT.Player(
+      "youtube-radio-player",
+      {
+        width: "100%",
+        height: "100%",
+        videoId: track.videoId,
 
-      playerVars: {
-        autoplay: 0,
-        controls: 1,
-        rel: 0,
-        playsinline: 1,
-        modestbranding: 1,
-      },
-
-      events: {
-        onReady: (event: any) => {
-          playerReadyRef.current = true;
-          setDuration(event.target.getDuration() || 0);
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          playsinline: 1,
+          modestbranding: 1,
         },
 
-        onStateChange: (event: any) => {
-          if (event.data === window.YT.PlayerState.PLAYING) {
-            setPlaying(true);
+        events: {
+          onReady: (event: any) => {
+            readyRef.current = true;
 
-            if (progressTimerRef.current) {
-              clearInterval(progressTimerRef.current);
+            setDuration(
+              event.target.getDuration() || 0
+            );
+          },
+
+          onStateChange: (event: any) => {
+            if (
+              event.data ===
+              window.YT.PlayerState.PLAYING
+            ) {
+              setPlaying(true);
+
+              if (timerRef.current) {
+                clearInterval(timerRef.current);
+              }
+
+              timerRef.current = setInterval(() => {
+                if (!playerRef.current) return;
+
+                try {
+                  setCurrentTime(
+                    playerRef.current.getCurrentTime() || 0
+                  );
+
+                  setDuration(
+                    playerRef.current.getDuration() || 0
+                  );
+                } catch {}
+              }, 500);
             }
 
-            progressTimerRef.current = setInterval(() => {
-              if (!playerReadyRef.current || !playerRef.current) return;
+            if (
+              event.data ===
+              window.YT.PlayerState.PAUSED
+            ) {
+              setPlaying(false);
+            }
 
-              try {
-                setCurrentTime(
-                  playerRef.current.getCurrentTime() || 0
-                );
-                setDuration(
-                  playerRef.current.getDuration() || 0
-                );
-              } catch {}
-            }, 500);
-          }
+            if (
+              event.data ===
+              window.YT.PlayerState.ENDED
+            ) {
+              nextTrack();
+            }
+          },
 
-          if (event.data === window.YT.PlayerState.PAUSED) {
-            setPlaying(false);
-          }
-
-          if (event.data === window.YT.PlayerState.ENDED) {
-            setPlaying(false);
-            goToNext();
-          }
+          onError: () => {
+            nextTrack();
+          },
         },
-
-        onError: (event: any) => {
-          console.warn(
-            "YouTube error:",
-            event.data,
-            currentTrack.videoId
-          );
-
-          goToNext();
-        },
-      },
-    });
+      }
+    );
 
     return () => {
-      if (progressTimerRef.current) {
-        clearInterval(progressTimerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
       }
 
       if (playerRef.current?.destroy) {
@@ -180,246 +259,300 @@ export default function RadioPlayer() {
       }
 
       playerRef.current = null;
-      playerReadyRef.current = false;
+      readyRef.current = false;
     };
   }, [apiReady]);
 
+  /* Change song */
   useEffect(() => {
-    if (!playerReadyRef.current || !playerRef.current || !currentTrack) {
+    if (
+      !readyRef.current ||
+      !playerRef.current ||
+      typeof playerRef.current.loadVideoById !==
+        "function"
+    ) {
       return;
     }
 
-    if (typeof playerRef.current.loadVideoById !== "function") {
-      return;
-    }
-
-    playerRef.current.loadVideoById(currentTrack.videoId);
+    playerRef.current.loadVideoById(
+      track.videoId
+    );
 
     setCurrentTime(0);
     setDuration(0);
     setPlaying(false);
-  }, [playlistIndex, currentIndex, currentTrack]);
+  }, [currentIndex, track.videoId]);
 
-  const goToNext = () => {
-    if (!currentPlaylist.tracks.length) return;
-
+  function nextTrack() {
     setCurrentIndex(
-      (index) => (index + 1) % currentPlaylist.tracks.length
+      (index) => (index + 1) % tracks.length
     );
-  };
+  }
 
-  const goToPrevious = () => {
-    if (!currentPlaylist.tracks.length) return;
-
+  function previousTrack() {
     setCurrentIndex(
       (index) =>
-        (index - 1 + currentPlaylist.tracks.length) %
-        currentPlaylist.tracks.length
+        (index - 1 + tracks.length) % tracks.length
     );
-  };
+  }
 
-  const changePlaylist = (index: number) => {
-    if (!playlists[index].tracks.length) return;
-
-    setPlaying(false);
-    setCurrentTime(0);
-    setDuration(0);
-
-    setPlaylistIndex(index);
-    setCurrentIndex(0);
-  };
-
-  const togglePlay = () => {
-    if (!playerReadyRef.current || !playerRef.current) return;
+  function togglePlay() {
+    if (!readyRef.current || !playerRef.current) {
+      return;
+    }
 
     if (playing) {
       playerRef.current.pauseVideo();
     } else {
       playerRef.current.playVideo();
     }
-  };
+  }
 
-  const seek = (value: number) => {
-    if (!playerReadyRef.current || !playerRef.current || !duration) {
+  function seek(value: number) {
+    if (!readyRef.current || !playerRef.current) {
       return;
     }
 
     playerRef.current.seekTo(value, true);
-    setCurrentTime(value);
-  };
 
-  const formatTime = (seconds: number) => {
-    if (!Number.isFinite(seconds)) return "0:00";
+    setCurrentTime(value);
+  }
+
+  function formatTime(seconds: number) {
+    if (!Number.isFinite(seconds)) {
+      return "0:00";
+    }
 
     const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = Math.floor(seconds % 60);
+    const secondsPart = Math.floor(seconds % 60);
 
-    return `${minutes}:${remainingSeconds
+    return `${minutes}:${secondsPart
       .toString()
       .padStart(2, "0")}`;
-  };
+  }
 
   const progress =
     duration > 0
-      ? Math.min(100, (currentTime / duration) * 100)
+      ? (currentTime / duration) * 100
       : 0;
 
   return (
     <div className="w-full">
-      <div className="overflow-hidden rounded-[28px] border border-[#e6c58b]/25 bg-[#24150f]/75 shadow-[0_24px_70px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,230,180,0.16)] backdrop-blur-3xl">
+      <div
+        className="
+          relative
+          overflow-hidden
+          rounded-2xl
+          border
+          border-[#e6c58b]/20
+          bg-[#24150f]/80
+          shadow-[0_18px_50px_rgba(0,0,0,0.65)]
+          backdrop-blur-2xl
+        "
+      >
 
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e6c58b]/15 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#d9573f]" />
-
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f1d7a2]">
-              Rajasthani Lok
-            </span>
-          </div>
-
-          <span className="text-[10px] text-[#c8ad82]">
-            {currentPlaylist.name}
-          </span>
-        </div>
-
-        {/* Playlist selector */}
-        <div className="flex gap-2 overflow-x-auto px-4 py-3">
-          {playlists.map((playlist, index) => (
-            <button
-              key={playlist.name}
-              type="button"
-              onClick={() => changePlaylist(index)}
-              disabled={!playlist.tracks.length}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-medium transition ${
-                playlistIndex === index
-                  ? "border-[#d88b45] bg-[#a94f32] text-[#fff1d2]"
-                  : playlist.tracks.length
-                    ? "border-[#e6c58b]/15 bg-[#fff1d2]/5 text-[#d8c29d] hover:bg-[#fff1d2]/10"
-                    : "cursor-not-allowed border-[#e6c58b]/10 bg-[#fff1d2]/5 text-[#d8c29d]/25"
-              }`}
-            >
-              {playlist.name}
-            </button>
-          ))}
-        </div>
-
-        {/* Compact visible YouTube player */}
-        <div className="relative aspect-video w-full overflow-hidden bg-[#110b08] sm:h-[145px] sm:aspect-auto">
+        {/* Small YouTube player */}
+        <div
+          className="
+            absolute
+            left-3
+            top-1/2
+            z-10
+            h-[54px]
+            w-[96px]
+            -translate-y-1/2
+            overflow-hidden
+            rounded-lg
+            border
+            border-white/10
+            bg-black
+            sm:h-[58px]
+            sm:w-[103px]
+          "
+        >
           <div
             id="youtube-radio-player"
             className="h-full w-full"
           />
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#24150f] to-transparent" />
         </div>
 
-        {/* Player controls */}
-        <div className="px-4 pb-4 pt-3 sm:px-5">
+        {/* Main music bar */}
+        <div
+          className="
+            min-h-[82px]
+            px-3
+            py-3
+            pl-[118px]
+            sm:min-h-[86px]
+            sm:pl-[130px]
+          "
+        >
 
+          {/* Song row */}
           <div className="flex items-center gap-3">
 
-            {/* Vinyl */}
+            {/* Orange dot / logo indicator */}
             <div
-              className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e6c58b]/20 bg-[radial-gradient(circle,#24150f_0_12%,#5b3020_13%_17%,#090706_18%_100%)] shadow-lg ${
-                playing ? "animate-spin" : ""
-              }`}
-              style={{ animationDuration: "8s" }}
+              className="
+                flex
+                h-10
+                w-10
+                shrink-0
+                items-center
+                justify-center
+                rounded-full
+                border
+                border-[#e6c58b]/20
+                bg-[#3a2116]/80
+                shadow-[inset_0_1px_0_rgba(255,241,210,0.12)]
+              "
             >
-              <span className="h-2.5 w-2.5 rounded-full bg-[#d88b45] ring-2 ring-[#f1d7a2]/20" />
+              <span
+                className={`
+                  h-2.5
+                  w-2.5
+                  rounded-full
+                  bg-[#d88b45]
+                  ${playing ? "animate-pulse" : ""}
+                `}
+              />
             </div>
 
-            {/* Track */}
+            {/* Song information */}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-semibold text-[#fff1d2]">
-                {currentTrack?.title ?? "No songs yet"}
+              <div className="truncate text-sm font-semibold text-[#fff1d2]">
+                {track.title}
               </div>
 
-              <div className="truncate text-xs text-[#c8ad82]">
-                {currentTrack?.artist ?? "Add a recording"}
+              <div className="truncate text-[11px] text-[#c8ad82]">
+                {track.artist}
               </div>
             </div>
 
             {/* Previous */}
             <button
               type="button"
-              onClick={goToPrevious}
-              className="hidden h-9 w-9 items-center justify-center rounded-full text-lg text-[#d8c29d] transition hover:bg-[#fff1d2]/10 hover:text-[#fff1d2] sm:flex"
+              onClick={previousTrack}
+              className="
+                flex
+                h-9
+                w-9
+                shrink-0
+                items-center
+                justify-center
+                rounded-full
+                text-lg
+                text-[#d8c29d]
+                transition
+                hover:bg-white/10
+                hover:text-[#fff1d2]
+              "
               aria-label="Previous song"
             >
               ‹‹
             </button>
 
-            {/* Play */}
+            {/* ONE large sitar Play/Pause button */}
             <button
               type="button"
               onClick={togglePlay}
-              disabled={!playerReadyRef.current || !currentTrack}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#e2a05b] to-[#a94f32] text-lg text-[#fff1d2] shadow-[0_8px_25px_rgba(169,79,50,0.4)] ring-1 ring-[#f1d7a2]/30 transition hover:scale-105 disabled:opacity-50"
-              aria-label={playing ? "Pause" : "Play"}
+              disabled={!apiReady}
+              className="
+                flex
+                h-14
+                w-14
+                shrink-0
+                items-center
+                justify-center
+                rounded-full
+                border
+                border-[#d88b45]/45
+                bg-gradient-to-b
+                from-[#b8613c]
+                to-[#7d3624]
+                text-[#fff1d2]
+                shadow-[0_8px_25px_rgba(125,54,36,0.45)]
+                ring-1
+                ring-[#f1d7a2]/20
+                transition
+                duration-300
+                hover:scale-105
+                hover:border-[#e2a05b]/70
+                disabled:opacity-50
+              "
+              aria-label={
+                playing ? "Pause" : "Play"
+              }
             >
-              {playing ? "❚❚" : "▶"}
+              <SitarIcon playing={playing} />
             </button>
 
             {/* Next */}
             <button
               type="button"
-              onClick={goToNext}
-              className="hidden h-9 w-9 items-center justify-center rounded-full text-lg text-[#d8c29d] transition hover:bg-[#fff1d2]/10 hover:text-[#fff1d2] sm:flex"
+              onClick={nextTrack}
+              className="
+                flex
+                h-9
+                w-9
+                shrink-0
+                items-center
+                justify-center
+                rounded-full
+                text-lg
+                text-[#d8c29d]
+                transition
+                hover:bg-white/10
+                hover:text-[#fff1d2]
+              "
               aria-label="Next song"
             >
               ››
             </button>
           </div>
 
-          {/* Seek */}
-          <div className="mt-2">
+          {/* Progress bar */}
+          <div className="mt-1 flex items-center gap-2">
+
+            <span className="w-8 text-[9px] tabular-nums text-[#aa906c]">
+              {formatTime(currentTime)}
+            </span>
+
             <input
               type="range"
               min="0"
               max={duration || 0}
               step="0.1"
-              value={Math.min(currentTime, duration || 0)}
+              value={Math.min(
+                currentTime,
+                duration || 0
+              )}
               onChange={(event) =>
                 seek(Number(event.target.value))
               }
-              disabled={!playerReadyRef.current || duration <= 0}
-              className="h-5 w-full cursor-pointer accent-[#d88b45] disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label="Seek through song"
+              disabled={
+                !readyRef.current || !duration
+              }
+              className="
+                h-3
+                min-w-0
+                flex-1
+                cursor-pointer
+                accent-[#d88b45]
+                disabled:opacity-40
+              "
               style={{
-                background: `linear-gradient(to right, #d88b45 ${progress}%, rgba(241,215,162,0.14) ${progress}%)`,
+                background: `linear-gradient(
+                  to right,
+                  #d88b45 ${progress}%,
+                  rgba(241,215,162,0.12) ${progress}%
+                )`,
               }}
+              aria-label="Song progress"
             />
-          </div>
 
-          {/* Bottom row */}
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] tabular-nums text-[#aa906c]">
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </span>
-
-            <div className="flex gap-2 sm:hidden">
-              <button
-                type="button"
-                onClick={goToPrevious}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff1d2]/10 text-[#e6c58b]"
-                aria-label="Previous song"
-              >
-                ‹‹
-              </button>
-
-              <button
-                type="button"
-                onClick={goToNext}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff1d2]/10 text-[#e6c58b]"
-                aria-label="Next song"
-              >
-                ››
-              </button>
-            </div>
-
-            <span className="text-[10px] uppercase tracking-wider text-[#806b50]">
-              Folk Radio
+            <span className="w-8 text-right text-[9px] tabular-nums text-[#aa906c]">
+              {formatTime(duration)}
             </span>
           </div>
         </div>
