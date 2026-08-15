@@ -5,6 +5,7 @@ import RadioPlayer from "./components/RadioPlayer";
 
 export default function Home() {
   const [time, setTime] = useState("");
+  const [online, setOnline] = useState(18);
 
   useEffect(() => {
     const updateTime = () => {
@@ -20,9 +21,33 @@ export default function Home() {
 
     updateTime();
 
-    const interval = setInterval(updateTime, 1000);
+    const timeInterval = setInterval(updateTime, 1000);
 
-    return () => clearInterval(interval);
+    // Start with a random number between 15 and 22
+    setOnline(
+      Math.floor(Math.random() * 8) + 15
+    );
+
+    // Slowly change the number
+    const onlineInterval = setInterval(() => {
+      setOnline((current) => {
+        const change =
+          Math.random() > 0.5 ? 1 : -1;
+
+        const next = current + change;
+
+        // Keep it between 12 and 28
+        if (next < 12) return 12;
+        if (next > 28) return 28;
+
+        return next;
+      });
+    }, 30000 + Math.random() * 30000);
+
+    return () => {
+      clearInterval(timeInterval);
+      clearInterval(onlineInterval);
+    };
   }, []);
 
   return (
@@ -47,10 +72,10 @@ export default function Home() {
             {time}
           </div>
 
-          {/* Live indicator */}
-          <div className="absolute left-1/2 -translate-x-1/2 rounded-full border border-[#f1d7a2]/20 bg-[#24150f]/40 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f1d7a2] backdrop-blur-md">
-            <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#d9573f]" />
-            Live Radio
+          {/* Online indicator */}
+          <div className="absolute left-1/2 -translate-x-1/2 rounded-full border border-[#f1d7a2]/20 bg-[#24150f]/40 px-4 py-2 text-[10px] font-semibold tracking-[0.12em] text-[#f1d7a2] backdrop-blur-md">
+            <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#d9573f]" />
+            {online} online
           </div>
 
           {/* Social links */}
@@ -67,16 +92,9 @@ export default function Home() {
       <div className="fixed left-1/2 top-[15%] z-20 w-[190px] -translate-x-1/2 sm:top-[13%] sm:w-[260px] md:w-[300px]">
         <img
           src="/logo.png"
-          alt="Rajasthani Lok"
+          alt="Rajasthani Lok Geet"
           className="h-auto w-full drop-shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
         />
-      </div>
-
-      {/* Small description */}
-      <div className="fixed left-1/2 top-[29%] z-20 w-[90%] -translate-x-1/2 text-center">
-        <p className="text-[11px] uppercase tracking-[0.25em] text-[#f1d7a2]/75 sm:text-xs">
-          
-        </p>
       </div>
 
       {/* Radio player */}
