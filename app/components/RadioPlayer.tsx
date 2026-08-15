@@ -8,7 +8,10 @@ type Track = {
   videoId: string;
 };
 
-const tracks: Track[] = [
+const PLAYLIST_ID =
+  "PLeu5DZzUnmJWPHtjx2j-15fgHyDu5SW_Z";
+
+const extraTracks: Track[] = [
   {
     title: "Nimboli",
     artist: "Champa Methi",
@@ -73,16 +76,28 @@ function PauseIcon() {
 export default function RadioPlayer() {
   const playerRef = useRef<any>(null);
   const readyRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timerRef =
+    useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [apiReady, setApiReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  const track = tracks[currentIndex];
+  const [title, setTitle] =
+    useState("Rajasthani Lok Geet");
 
+  const [artist, setArtist] =
+    useState("Rajasthani Folk Music");
+
+  const [playlistMode, setPlaylistMode] =
+    useState(true);
+
+  const [extraIndex, setExtraIndex] = useState(0);
+
+  /*
+   * Load YouTube API
+   */
   useEffect(() => {
     if (window.YT?.Player) {
       setApiReady(true);
@@ -93,14 +108,16 @@ export default function RadioPlayer() {
       setApiReady(true);
     };
 
-    if (
-      !document.querySelector(
-        'script[src="https://www.youtube.com/iframe_api"]'
-      )
-    ) {
+    const existingScript = document.querySelector(
+      'script[src="https://www.youtube.com/iframe_api"]'
+    );
+
+    if (!existingScript) {
       const script = document.createElement("script");
 
-      script.src = "https://www.youtube.com/iframe_api";
+      script.src =
+        "https://www.youtube.com/iframe_api";
+
       script.async = true;
 
       document.body.appendChild(script);
@@ -111,98 +128,111 @@ export default function RadioPlayer() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!apiReady || playerRef.current) return;
+  /*
+   * Get current YouTube video information
+   */
+  function updateYouTubeInfo() {
+    if (!playerRef.current) return;
 
-    playerRef.current = new window.YT.Player(
-      "youtube-radio-player",
-      {
-        width: "100%",
-        height: "100%",
-        videoId: track.videoId,
+    try {
+      const data =
+        playerRef.current.getVideoData?.();
 
-        playerVars: {
-          autoplay: 0,
-          controls: 1,
-          rel: 0,
-          playsinline: 1,
-          modestbranding: 1,
-        },
-
-        events: {
-          onReady: (event: any) => {
-            readyRef.current = true;
-
-            setDuration(
-              event.target.getDuration() || 0
-            );
-          },
-
-          onStateChange: (event: any) => {
-            if (
-              event.data ===
-              window.YT.PlayerState.PLAYING
-            ) {
-              setPlaying(true);
-
-              if (timerRef.current) {
-                clearInterval(timerRef.current);
-              }
-
-              timerRef.current = setInterval(() => {
-                if (!playerRef.current) return;
-
-                try {
-                  setCurrentTime(
-                    playerRef.current.getCurrentTime() || 0
-                  );
-
-                  setDuration(
-                    playerRef.current.getDuration() || 0
-                  );
-                } catch {}
-              }, 500);
-            }
-
-            if (
-              event.data ===
-              window.YT.PlayerState.PAUSED
-            ) {
-              setPlaying(false);
-            }
-
-            if (
-              event.data ===
-              window.YT.PlayerState.ENDED
-            ) {
-              nextTrack();
-            }
-          },
-
-          onError: () => {
-            nextTrack();
-          },
-        },
-      }
-    );
-
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
+      if (data?.title) {
+        setTitle(data.title);
       }
 
-      if (playerRef.current?.destroy) {
-        playerRef.current.destroy();
+      if (data?.author) {
+        setArtist(data.author);
       }
 
-      playerRef.current = null;
-      readyRef.current = false;
-    };
-  }, [apiReady]);
+      const videoDuration =
+        playerRef.current.getDuration?.() || 0;
 
-  useEffect(() => {
+      if (videoDuration) {
+        setDuration(videoDuration);
+      }
+    } catch {}
+  }
+
+  /*
+   * Handle song ending
+   */
+  function handleEnded() {
+    if (!playerRef.current) return;
+
+    /*
+     * PLAYLIST
+     */
+    if (playlistMode) {
+      try {
+        const playlist =
+          playerRef.current.getPlaylist?.() || [];
+
+        const index =
+          playerRef.current.getPlaylistIndex?.();
+
+        /*
+         * There are still songs remaining
+         */
+        if (
+          typeof index === "number" &&
+          index < playlist.length - 1
+        ) {
+          playerRef.current.nextVideo();
+          return;
+        }
+
+        /*
+         * Playlist finished.
+         * Start Nimboli.
+         */
+        startExtraTrack(0);
+      } catch {
+        startExtraTrack(0);
+      }
+
+      return;
+    }
+
+    /*
+     * ORIGINAL 5 SONGS
+     */
+
+    if (extraIndex < extraTracks.length - 1) {
+      startExtraTrack(extraIndex + 1);
+      return;
+    }
+
+    /*
+     * Pappyo finished.
+     * Return to FIRST playlist song.
+     */
+    setPlaylistMode(true);
+    setExtraIndex(0);
+    setCurrentTime(0);
+    setDuration(0);
+
+    try {
+      playerRef.current.playVideoAt(0);
+    } catch {
+      try {
+        playerRef.current.cuePlaylist({
+          listType: "playlist",
+          list: PLAYLIST_ID,
+          index: 0,
+        });
+      } catch {}
+    }
+  }
+
+  /*
+   * Start one of the original five songs
+   */
+  function startExtraTrack(index: number) {
+    const track = extraTracks[index];
+
     if (
-      !readyRef.current ||
       !playerRef.current ||
       typeof playerRef.current.loadVideoById !==
         "function"
@@ -210,30 +240,269 @@ export default function RadioPlayer() {
       return;
     }
 
-    playerRef.current.loadVideoById(
-      track.videoId
-    );
+    setPlaylistMode(false);
+    setExtraIndex(index);
+
+    setTitle(track.title);
+    setArtist(track.artist);
 
     setCurrentTime(0);
     setDuration(0);
-    setPlaying(false);
-  }, [currentIndex, track.videoId]);
 
+    playerRef.current.loadVideoById(
+      track.videoId
+    );
+  }
+
+  /*
+   * Go to next playlist video
+   */
+  function nextPlaylistVideo() {
+    if (!playerRef.current) return;
+
+    try {
+      const playlist =
+        playerRef.current.getPlaylist?.() || [];
+
+      const index =
+        playerRef.current.getPlaylistIndex?.();
+
+      if (
+        typeof index === "number" &&
+        index < playlist.length - 1
+      ) {
+        playerRef.current.nextVideo();
+      } else {
+        startExtraTrack(0);
+      }
+    } catch {
+      startExtraTrack(0);
+    }
+  }
+
+  /*
+   * Go to next extra song
+   */
+  function nextExtraTrack() {
+    if (
+      extraIndex <
+      extraTracks.length - 1
+    ) {
+      startExtraTrack(extraIndex + 1);
+    } else {
+      /*
+       * Pappyo -> first playlist song
+       */
+      setPlaylistMode(true);
+      setExtraIndex(0);
+      setCurrentTime(0);
+      setDuration(0);
+
+      try {
+        playerRef.current.playVideoAt(0);
+      } catch {
+        try {
+          playerRef.current.cuePlaylist({
+            listType: "playlist",
+            list: PLAYLIST_ID,
+            index: 0,
+          });
+        } catch {}
+      }
+    }
+  }
+
+  /*
+   * NEXT
+   */
   function nextTrack() {
-    setCurrentIndex(
-      (index) => (index + 1) % tracks.length
-    );
+    if (!playerRef.current) return;
+
+    if (playlistMode) {
+      nextPlaylistVideo();
+    } else {
+      nextExtraTrack();
+    }
   }
 
+  /*
+   * PREVIOUS
+   */
   function previousTrack() {
-    setCurrentIndex(
-      (index) =>
-        (index - 1 + tracks.length) % tracks.length
-    );
+    if (!playerRef.current) return;
+
+    if (playlistMode) {
+      try {
+        const index =
+          playerRef.current.getPlaylistIndex?.();
+
+        if (
+          typeof index === "number" &&
+          index > 0
+        ) {
+          playerRef.current.previousVideo();
+        }
+      } catch {}
+    } else {
+      if (extraIndex > 0) {
+        startExtraTrack(extraIndex - 1);
+        return;
+      }
+
+      /*
+       * From Nimboli, go to last playlist song
+       */
+      try {
+        const playlist =
+          playerRef.current.getPlaylist?.() || [];
+
+        if (playlist.length > 0) {
+          setPlaylistMode(true);
+
+          playerRef.current.playVideoAt(
+            playlist.length - 1
+          );
+        }
+      } catch {}
+    }
   }
 
+  /*
+   * Create YouTube player
+   */
+  useEffect(() => {
+    if (!apiReady || playerRef.current) {
+      return;
+    }
+
+    playerRef.current = new window.YT.Player(
+      "youtube-radio-player",
+      {
+        width: "100%",
+        height: "100%",
+
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          playsinline: 1,
+          modestbranding: 1,
+          listType: "playlist",
+          list: PLAYLIST_ID,
+        },
+
+        events: {
+          onReady: (event: any) => {
+            readyRef.current = true;
+
+            /*
+             * Load first playlist song.
+             * Do NOT autoplay.
+             */
+            try {
+              event.target.cuePlaylist({
+                listType: "playlist",
+                list: PLAYLIST_ID,
+                index: 0,
+              });
+            } catch {}
+          },
+
+          onStateChange: (event: any) => {
+            /*
+             * Playing
+             */
+            if (
+              event.data ===
+              window.YT.PlayerState.PLAYING
+            ) {
+              setPlaying(true);
+
+              updateYouTubeInfo();
+
+              if (timerRef.current) {
+                clearInterval(timerRef.current);
+              }
+
+              timerRef.current =
+                setInterval(() => {
+                  if (!playerRef.current) {
+                    return;
+                  }
+
+                  try {
+                    setCurrentTime(
+                      playerRef.current.getCurrentTime() ||
+                        0
+                    );
+
+                    setDuration(
+                      playerRef.current.getDuration() ||
+                        0
+                    );
+                  } catch {}
+                }, 500);
+
+              return;
+            }
+
+            /*
+             * Paused
+             */
+            if (
+              event.data ===
+              window.YT.PlayerState.PAUSED
+            ) {
+              setPlaying(false);
+              return;
+            }
+
+            /*
+             * Cued
+             */
+            if (
+              event.data ===
+              window.YT.PlayerState.CUED
+            ) {
+              updateYouTubeInfo();
+              return;
+            }
+
+            /*
+             * Ended
+             */
+            if (
+              event.data ===
+              window.YT.PlayerState.ENDED
+            ) {
+              setPlaying(false);
+              handleEnded();
+            }
+          },
+
+          onError: () => {
+            /*
+             * Skip unavailable playlist videos
+             */
+            if (playlistMode) {
+              nextPlaylistVideo();
+            } else {
+              nextExtraTrack();
+            }
+          },
+        },
+      }
+    );
+  }, [apiReady]);
+
+  /*
+   * Play / Pause
+   */
   function togglePlay() {
-    if (!readyRef.current || !playerRef.current) {
+    if (
+      !readyRef.current ||
+      !playerRef.current
+    ) {
       return;
     }
 
@@ -244,23 +513,38 @@ export default function RadioPlayer() {
     }
   }
 
+  /*
+   * Seek
+   */
   function seek(value: number) {
-    if (!readyRef.current || !playerRef.current) {
+    if (
+      !readyRef.current ||
+      !playerRef.current
+    ) {
       return;
     }
 
-    playerRef.current.seekTo(value, true);
+    playerRef.current.seekTo(
+      value,
+      true
+    );
 
     setCurrentTime(value);
   }
 
+  /*
+   * Format time
+   */
   function formatTime(seconds: number) {
     if (!Number.isFinite(seconds)) {
       return "0:00";
     }
 
-    const minutes = Math.floor(seconds / 60);
-    const secondsPart = Math.floor(seconds % 60);
+    const minutes =
+      Math.floor(seconds / 60);
+
+    const secondsPart =
+      Math.floor(seconds % 60);
 
     return `${minutes}:${secondsPart
       .toString()
@@ -316,7 +600,7 @@ export default function RadioPlayer() {
           />
         </div>
 
-        {/* Main music bar */}
+        {/* Main player */}
         <div
           className="
             min-h-[82px]
@@ -352,7 +636,11 @@ export default function RadioPlayer() {
                   w-2.5
                   rounded-full
                   bg-[#d88b45]
-                  ${playing ? "animate-pulse" : ""}
+                  ${
+                    playing
+                      ? "animate-pulse"
+                      : ""
+                  }
                 `}
               />
             </div>
@@ -360,11 +648,11 @@ export default function RadioPlayer() {
             {/* Song information */}
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold text-white">
-                {track.title}
+                {title}
               </div>
 
               <div className="truncate text-[11px] text-white/65">
-                {track.artist}
+                {artist}
               </div>
             </div>
 
@@ -391,7 +679,7 @@ export default function RadioPlayer() {
               ‹‹
             </button>
 
-            {/* White Play/Pause */}
+            {/* Play / Pause */}
             <button
               type="button"
               onClick={togglePlay}
@@ -418,7 +706,9 @@ export default function RadioPlayer() {
                 disabled:opacity-50
               "
               aria-label={
-                playing ? "Pause" : "Play"
+                playing
+                  ? "Pause"
+                  : "Play"
               }
             >
               {playing ? (
@@ -469,10 +759,13 @@ export default function RadioPlayer() {
                 duration || 0
               )}
               onChange={(event) =>
-                seek(Number(event.target.value))
+                seek(
+                  Number(event.target.value)
+                )
               }
               disabled={
-                !readyRef.current || !duration
+                !readyRef.current ||
+                !duration
               }
               className="
                 h-3
