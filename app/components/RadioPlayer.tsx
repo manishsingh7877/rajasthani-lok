@@ -43,90 +43,29 @@ declare global {
   }
 }
 
-/* Custom sitar icon */
-function SitarIcon({ playing }: { playing: boolean }) {
+function PlayIcon() {
   return (
     <svg
-      viewBox="0 0 64 64"
-      className={`h-8 w-8 transition-all duration-500 ${
-        playing
-          ? "scale-105 drop-shadow-[0_0_8px_rgba(216,139,69,0.8)]"
-          : ""
-      }`}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="currentColor"
       aria-hidden="true"
     >
-      {/* Sitar neck */}
-      <path
-        d="M19 48L48 15"
-        stroke="#f1d7a2"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
+      <path d="M8 5.14v13.72c0 .78.86 1.26 1.54.86l10.04-6.86a1 1 0 0 0 0-1.72L9.54 4.28C8.86 3.88 8 4.36 8 5.14Z" />
+    </svg>
+  );
+}
 
-      {/* Frets */}
-      <path
-        d="M25 41L31 45M29 36L35 40M33 31L39 35M37 26L43 30M41 21L47 25"
-        stroke="#d88b45"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-
-      {/* Strings */}
-      <path
-        d="M17 50L49 13M20 52L51 15"
-        stroke="#fff1d2"
-        strokeWidth="0.8"
-        opacity="0.8"
-      />
-
-      {/* Tuning head */}
-      <path
-        d="M47 14L51 9"
-        stroke="#f1d7a2"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-
-      <circle
-        cx="52"
-        cy="8"
-        r="2.5"
-        fill="#d88b45"
-      />
-
-      {/* Sitar body */}
-      <path
-        d="M12 43C5 44 4 52 8 56C12 60 20 58 23 53C25 49 21 44 17 43C15 42 13 42 12 43Z"
-        fill="#8f4328"
-        stroke="#f1d7a2"
-        strokeWidth="1.4"
-      />
-
-      {/* Body detail */}
-      <circle
-        cx="14"
-        cy="50"
-        r="4"
-        stroke="#e2a05b"
-        strokeWidth="1"
-      />
-
-      <circle
-        cx="14"
-        cy="50"
-        r="1.2"
-        fill="#e2a05b"
-      />
-
-      {/* Decorative curve */}
-      <path
-        d="M18 43C17 39 19 36 22 34"
-        stroke="#d88b45"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+function PauseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect x="6" y="5" width="4" height="14" rx="1" />
+      <rect x="14" y="5" width="4" height="14" rx="1" />
     </svg>
   );
 }
@@ -144,7 +83,6 @@ export default function RadioPlayer() {
 
   const track = tracks[currentIndex];
 
-  /* Load YouTube API */
   useEffect(() => {
     if (window.YT?.Player) {
       setApiReady(true);
@@ -173,7 +111,6 @@ export default function RadioPlayer() {
     };
   }, []);
 
-  /* Create YouTube player */
   useEffect(() => {
     if (!apiReady || playerRef.current) return;
 
@@ -263,7 +200,6 @@ export default function RadioPlayer() {
     };
   }, [apiReady]);
 
-  /* Change song */
   useEffect(() => {
     if (
       !readyRef.current ||
@@ -344,31 +280,35 @@ export default function RadioPlayer() {
           overflow-hidden
           rounded-2xl
           border
-          border-[#e6c58b]/20
-          bg-[#24150f]/80
-          shadow-[0_18px_50px_rgba(0,0,0,0.65)]
-          backdrop-blur-2xl
+          border-white/20
+          bg-white/[0.06]
+          shadow-[0_15px_45px_rgba(0,0,0,0.35)]
+          backdrop-blur-xl
         "
       >
 
-        {/* Small YouTube player */}
+        {/* Circular rotating YouTube player */}
         <div
-          className="
+          className={`
             absolute
             left-3
             top-1/2
             z-10
-            h-[54px]
-            w-[96px]
+            h-[60px]
+            w-[60px]
             -translate-y-1/2
             overflow-hidden
-            rounded-lg
+            rounded-full
             border
-            border-white/10
+            border-white/30
             bg-black
-            sm:h-[58px]
-            sm:w-[103px]
-          "
+            shadow-[0_5px_20px_rgba(0,0,0,0.5)]
+            ${
+              playing
+                ? "animate-[spin_12s_linear_infinite]"
+                : ""
+            }
+          `}
         >
           <div
             id="youtube-radio-player"
@@ -382,16 +322,16 @@ export default function RadioPlayer() {
             min-h-[82px]
             px-3
             py-3
-            pl-[118px]
+            pl-[82px]
             sm:min-h-[86px]
-            sm:pl-[130px]
+            sm:pl-[88px]
           "
         >
 
           {/* Song row */}
           <div className="flex items-center gap-3">
 
-            {/* Orange dot / logo indicator */}
+            {/* Orange dot */}
             <div
               className="
                 flex
@@ -402,9 +342,8 @@ export default function RadioPlayer() {
                 justify-center
                 rounded-full
                 border
-                border-[#e6c58b]/20
-                bg-[#3a2116]/80
-                shadow-[inset_0_1px_0_rgba(255,241,210,0.12)]
+                border-white/15
+                bg-black/20
               "
             >
               <span
@@ -420,11 +359,11 @@ export default function RadioPlayer() {
 
             {/* Song information */}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-[#fff1d2]">
+              <div className="truncate text-sm font-semibold text-white">
                 {track.title}
               </div>
 
-              <div className="truncate text-[11px] text-[#c8ad82]">
+              <div className="truncate text-[11px] text-white/65">
                 {track.artist}
               </div>
             </div>
@@ -442,17 +381,17 @@ export default function RadioPlayer() {
                 justify-center
                 rounded-full
                 text-lg
-                text-[#d8c29d]
+                text-white/75
                 transition
                 hover:bg-white/10
-                hover:text-[#fff1d2]
+                hover:text-white
               "
               aria-label="Previous song"
             >
               ‹‹
             </button>
 
-            {/* ONE large sitar Play/Pause button */}
+            {/* White Play/Pause */}
             <button
               type="button"
               onClick={togglePlay}
@@ -466,25 +405,27 @@ export default function RadioPlayer() {
                 justify-center
                 rounded-full
                 border
-                border-[#d88b45]/45
-                bg-gradient-to-b
-                from-[#b8613c]
-                to-[#7d3624]
-                text-[#fff1d2]
-                shadow-[0_8px_25px_rgba(125,54,36,0.45)]
-                ring-1
-                ring-[#f1d7a2]/20
+                border-white
+                bg-white
+                text-black
+                shadow-[0_6px_20px_rgba(0,0,0,0.35)]
                 transition
-                duration-300
+                duration-200
                 hover:scale-105
-                hover:border-[#e2a05b]/70
+                hover:bg-[#f5f5f5]
+                active:scale-95
+                disabled:cursor-not-allowed
                 disabled:opacity-50
               "
               aria-label={
                 playing ? "Pause" : "Play"
               }
             >
-              <SitarIcon playing={playing} />
+              {playing ? (
+                <PauseIcon />
+              ) : (
+                <PlayIcon />
+              )}
             </button>
 
             {/* Next */}
@@ -500,10 +441,10 @@ export default function RadioPlayer() {
                 justify-center
                 rounded-full
                 text-lg
-                text-[#d8c29d]
+                text-white/75
                 transition
                 hover:bg-white/10
-                hover:text-[#fff1d2]
+                hover:text-white
               "
               aria-label="Next song"
             >
@@ -511,10 +452,10 @@ export default function RadioPlayer() {
             </button>
           </div>
 
-          {/* Progress bar */}
+          {/* Progress */}
           <div className="mt-1 flex items-center gap-2">
 
-            <span className="w-8 text-[9px] tabular-nums text-[#aa906c]">
+            <span className="w-8 text-[9px] tabular-nums text-white/50">
               {formatTime(currentTime)}
             </span>
 
@@ -545,13 +486,13 @@ export default function RadioPlayer() {
                 background: `linear-gradient(
                   to right,
                   #d88b45 ${progress}%,
-                  rgba(241,215,162,0.12) ${progress}%
+                  rgba(255,255,255,0.15) ${progress}%
                 )`,
               }}
               aria-label="Song progress"
             />
 
-            <span className="w-8 text-right text-[9px] tabular-nums text-[#aa906c]">
+            <span className="w-8 text-right text-[9px] tabular-nums text-white/50">
               {formatTime(duration)}
             </span>
           </div>
