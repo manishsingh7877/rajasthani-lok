@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -24,16 +25,12 @@ export default function Home() {
     const timeInterval = setInterval(updateTime, 1000);
 
     // Start with a random number between 15 and 22
-    setOnline(
-      Math.floor(Math.random() * 8) + 15
-    );
+    setOnline(Math.floor(Math.random() * 8) + 15);
 
     // Slowly change the number
     const onlineInterval = setInterval(() => {
       setOnline((current) => {
-        const change =
-          Math.random() > 0.5 ? 1 : -1;
-
+        const change = Math.random() > 0.5 ? 1 : -1;
         const next = current + change;
 
         // Keep it between 12 and 28
@@ -64,7 +61,6 @@ export default function Home() {
 
       {/* Top navigation */}
       <header className="fixed left-0 right-0 top-0 z-30 px-4 pt-4 sm:px-6 sm:pt-6">
-
         <div className="flex items-start justify-between">
 
           {/* Clock */}
@@ -78,11 +74,9 @@ export default function Home() {
             {online} online
           </div>
 
-          {/* Social links */}
-          <div className="hidden items-center gap-3 rounded-full border border-[#f1d7a2]/15 bg-[#24150f]/30 px-3 py-1.5 text-[10px] text-[#e1cda7] backdrop-blur-md sm:flex">
-            <span>Instagram</span>
-            <span className="text-[#806b50]">•</span>
-            <span>YouTube</span>
+          {/* Your name */}
+          <div className="hidden items-center rounded-full border border-[#f1d7a2]/15 bg-[#24150f]/30 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-[#f1d7a2] backdrop-blur-md sm:flex">
+            Manish Singh (Mansa)
           </div>
 
         </div>
